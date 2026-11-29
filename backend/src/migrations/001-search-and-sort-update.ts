@@ -4,7 +4,7 @@ import type { AnyBulkWriteOperation } from 'mongodb'
 import { leadingArticleToTrailing } from '@lib/dta-parser/dta/textMethods'
 import { normalizeStr } from '@lib/utils/strnum'
 
-import type { AdminLogModel, ScoreModel, SongModel, UserModel } from '../core/services/Database'
+import type { AdminLogModel, ScoreModel, SongModel, UserModel } from '../core/Database'
 
 /*
 ----------------------------------------

@@ -5,9 +5,9 @@ import z from 'zod'
 import { type GenericIdParams, type UserScoresQuerystring, genericIdParams, genericPaginationObject, genericServerResponse, userScoresQuerystring } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { type ScoreModel, scoreModel, songModel } from '../../core/services/Database'
-import { success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { type ScoreModel, scoreModel, songModel } from '../../core/Database'
+import { success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 const userScoresAggregationObject = scoreModel.extend({ song: songModel.pick({ _id: true, name: true, artist: true, charter: true, chartFileHash: true }) })
 const userScoresSuccessData = genericServerResponse.extend({

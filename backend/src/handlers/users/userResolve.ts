@@ -4,9 +4,9 @@ import type z from 'zod'
 import { type UserResolveQuerystring, userResolveQuerystring, userResolveSuccessData } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import type { UserModel } from '../../core/services/Database'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import type { UserModel } from '../../core/Database'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const userResolve = fp(async (app) => {
 	app.get<{ Querystring: UserResolveQuerystring }>(

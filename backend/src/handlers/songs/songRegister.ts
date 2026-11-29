@@ -8,11 +8,11 @@ import { createNewSongEntry } from '@lib/utils/createNewSongEntry'
 import { genericServerResponse, songRegisterBody } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { userBearerAuth } from '../../core/services/Auth'
-import { FileIntegrity } from '../../core/services/FileIntegrity'
-import { FileSystem } from '../../core/services/FileSystem'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import { FileIntegrity } from '../../core/FileIntegrity'
+import { FileSystem } from '../../core/FileSystem'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 import { YARGReplayValidatorAPI } from '../../core/services/YARGReplayValidatorAPI'
 
 const songRegisterSuccessData = genericServerResponse.extend({ data: z.object({ song: z.instanceof(ObjectId) }) })
@@ -101,7 +101,7 @@ export const songRegister = fp(async (fastify) => {
 				if (await fastify.dbFuncs.songs.findByChartFileHash(chartFileHash)) throw new ServerError('err_register_duplicated_song')
 
 				// Check provided files integrity
-				await FileIntegrity.checkChartFiles(midiTemp, chartTemp)
+				await FileIntegrity.checkChartFiles([midiTemp], chartTemp)
 
 				const entryOpts = await createNewSongEntry(req, chart, chartFileHash, songData)
 				const validatorSongData = await YARGReplayValidatorAPI.getSongDataFromChartFile(req, chart, entryOpts.song, entryOpts.eighthNoteHopo, entryOpts.hopoFreq)

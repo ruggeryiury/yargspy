@@ -3,8 +3,8 @@ import fp from 'fastify-plugin'
 import { validateHCaptcha } from '@lib/validators/validateHCaptcha'
 import { type RequestPasswordConfirmBody, requestPasswordConfirmBody } from '@schemas'
 
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const requestPasswordConfirm = fp(async (fastify) => {
 	fastify.post<{ Body: RequestPasswordConfirmBody }>(

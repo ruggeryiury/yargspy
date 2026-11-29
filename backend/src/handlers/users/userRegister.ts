@@ -7,9 +7,9 @@ import { normalizeStr } from '@lib/utils/strnum'
 import { validateHCaptcha } from '@lib/validators/validateHCaptcha'
 import { type UserRegisterBody, userRegisterBody } from '@schemas'
 
-import { userModel } from '../../core/services/Database'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userModel } from '../../core/Database'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const userRegister = fp((fastify, _, done) => {
 	fastify.post<{ Body: UserRegisterBody }>(

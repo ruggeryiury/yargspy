@@ -1,10 +1,11 @@
 import type { FastifyRequest } from 'fastify'
 import { type FilePathLikeTypes, pathLikeToFilePath, spawnAsync } from 'node-lib'
-import { platform } from 'node:os'
+
+import { buildDotnetSpawnCommand } from '@lib/utils/dotnet'
 
 import { YARGSPY } from '../../constants'
-import type { SongModel } from './Database'
-import { ServerError } from './ServerResponse'
+import type { SongModel } from '../Database'
+import { ServerError } from '../ServerResponse'
 
 export interface ReplayDataObject {
 	ReplayInfo: {
@@ -166,31 +167,6 @@ export interface YARGReplayValidatorSongHashObject {
 export type ReplayDataReadModes = 'replayOnly' | 'complete'
 
 export class YARGReplayValidatorAPI {
-	/**
-	 * Builds the command and arguments required to spawn a .NET executable process and returns an object containing the command, its arguments, and the spawn options, including the environment variables, working directory, and window visibility settings.
-	 *
-	 * On Linux, the executable is launched through Wine. On other platforms,
-	 * the executable is launched directly. The function also configures the
-	 * environment variables and working directory required to execute the
-	 * binary from the appropriate development or packaged application path.
-	 * - - - -
-	 * @param {string} exeName The name or path of the executable to launch.
-	 * @param {string[]} args The command-line arguments to pass to the executable.
-	 */
-	private static _buildDotnetSpawnCommand(req: FastifyRequest, exeName: string, args: string[]) {
-		let command = ''
-		const commandArgs: string[] = []
-
-		if (platform() === 'linux') {
-			command = req.server.env.FS_DOTNET || 'dotnet'
-			commandArgs.push(exeName)
-		} else command = exeName
-
-		commandArgs.push(...args)
-
-		return { command, args: commandArgs, options: { cwd: req.server.fs.getYARGReplayValidatorPath().root, windowsHide: true }, commandFull: `${command} ${commandArgs.join(' ')}` }
-	}
-
 	static async getSongDataFromChartFile(req: FastifyRequest, chartFilePath: FilePathLikeTypes, song: SongModel, eighthNoteHopo?: boolean, hopoFreq?: number): Promise<ChartDataObject> {
 		const validator = req.server.fs.getYARGReplayValidatorPath()
 		const chart = pathLikeToFilePath(chartFilePath)
@@ -211,7 +187,7 @@ export class YARGReplayValidatorAPI {
 
 		// rawArgs.push(chart.path)
 
-		const { args, command, options } = this._buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
+		const { args, command, options } = buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
 		const { stderr, stdout } = await spawnAsync(command, args, options)
 		if (stderr) throw new ServerError('unknown_server_error')
 
@@ -223,7 +199,7 @@ export class YARGReplayValidatorAPI {
 		const replay = pathLikeToFilePath(replayFilePath)
 
 		const rawArgs: string[] = [replay.path, '-m', YARGSPY.ReplayValidatorReadMode.ReturnSongHash.toString()]
-		const { args, command, options } = this._buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
+		const { args, command, options } = buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
 		const { stderr, stdout } = await spawnAsync(command, args, options)
 		if (stderr) throw new ServerError('unknown_server_error')
 
@@ -255,7 +231,7 @@ export class YARGReplayValidatorAPI {
 		if (eighthNoteHopo) rawArgs.push('-e')
 		if (song && song.hopoFrequency === undefined && hopoFreq !== undefined) rawArgs.push('-f', hopoFreq.toString())
 
-		const { args, command, options, commandFull } = this._buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
+		const { args, command, options, commandFull } = buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
 		console.log(commandFull)
 		const { stderr, stdout } = await spawnAsync(command, args, options)
 		if (stderr) throw new ServerError('unknown_server_error')

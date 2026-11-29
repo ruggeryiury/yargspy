@@ -2,8 +2,8 @@ import fp from 'fastify-plugin'
 
 import { type EmailVerifyBody, emailVerifyBody } from '@schemas'
 
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const emailVerify = fp(async (fastify) => {
 	fastify.post<{ Body: EmailVerifyBody }>(

@@ -2,8 +2,8 @@ import Fastify, { LogController } from 'fastify'
 
 import type { ZodTypeProvider } from '@fastify/type-provider-zod'
 
-import { ServerInit } from './core/services/ServerInit'
-import { ServerRoutes } from './core/services/ServerRoutes'
+import { ServerInit } from './core/ServerInit'
+import { ServerRoutes } from './core/ServerRoutes'
 import { searchAndSortUpdate001 } from './migrations/001-search-and-sort-update'
 
 let i = 0,

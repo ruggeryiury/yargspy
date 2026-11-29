@@ -4,9 +4,9 @@ import type z from 'zod'
 import { type GenericIdParams, type ScoreDeleteQuerystring, genericIdParams, scoreDeleteQuerystring, scoreDeleteSuccessData } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { userBearerAuth } from '../../core/services/Auth'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const scoreDelete = fp(async (fastify) => {
 	fastify.delete<{ Params: GenericIdParams; Querystring: ScoreDeleteQuerystring }>(

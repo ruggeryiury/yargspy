@@ -3,9 +3,9 @@ import z from 'zod'
 
 import { type GenericIdParams, type UserEntriesQuerystring, genericIdParams, genericPaginationObject, genericServerResponse, userEntriesQuerystring } from '@schemas'
 
-import { publicUserModel } from '../../core/services/Database'
-import { success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { publicUserModel } from '../../core/Database'
+import { success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 const userEntriesSuccessData = genericServerResponse.extend({
 	data: z.object({

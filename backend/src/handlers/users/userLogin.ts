@@ -3,8 +3,8 @@ import z from 'zod'
 
 import { type UserLoginBody, userLoginBody, userLoginSuccessData } from '@schemas'
 
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const userLogin = fp(async (fastify) => {
 	fastify.post<{ Body: UserLoginBody }>(

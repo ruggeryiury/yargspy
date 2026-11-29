@@ -6,8 +6,8 @@ import z from 'zod'
 import { DTAParser } from '@lib/dta-parser'
 import { leadingArticleToTrailing } from '@lib/dta-parser/dta/textMethods'
 
-import { type SongModel, songModel } from '../../core/services/Database'
-import { ServerError } from '../../core/services/ServerResponse'
+import { type SongModel, songModel } from '../../core/Database'
+import { ServerError } from '../../core/ServerResponse'
 import { normalizeStr } from './strnum'
 
 export type BooleanStringValueTypes = 'true' | 'false' | '1' | '0'

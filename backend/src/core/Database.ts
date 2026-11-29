@@ -7,7 +7,7 @@ import z from 'zod'
 import { validatePassword } from '@lib/validators/validatePassword'
 import { genericEmail, genericPassword, genericUsername } from '@schemas'
 
-import { YARGSPY } from '../../constants'
+import { YARGSPY } from '../constants'
 import { ServerError } from './ServerResponse'
 
 // #region Types

@@ -9,15 +9,17 @@ export class FileIntegrity {
 	/**
 	 * Checks the integrity of user-provided chart files (both `.chart` and `.mid`).
 	 * - - - -
-	 * @param {FilePathLikeTypes} midiPath The path to the MIDI file to be checked.
+	 * @param {FilePathLikeTypes} midiPaths The path to the MIDI file to be checked.
 	 * @param {FilePathLikeTypes} chartPath The path to the CHART file to be checked.
 	 */
-	static async checkChartFiles(midiPath: FilePathLikeTypes, chartPath: FilePathLikeTypes): Promise<void> {
-		const midi = pathLikeToFilePath(midiPath)
+	static async checkChartFiles(midiPaths: FilePathLikeTypes[], chartPath: FilePathLikeTypes): Promise<void> {
+		const midis = midiPaths.map((mid) => pathLikeToFilePath(mid))
 		const chart = pathLikeToFilePath(chartPath)
-		if (midi.exists) {
-			const midSignature = (await midi.readOffset(0, 4)).toString()
-			if (midSignature !== 'MThd') throw new ServerError('err_replay_invalid_midi_file')
+		for (const midi of midis) {
+			if (midi.exists) {
+				const midSignature = (await midi.readOffset(0, 4)).toString()
+				if (midSignature !== 'MThd') throw new ServerError('err_replay_invalid_midi_file')
+			}
 		}
 
 		if (chart.exists) {

@@ -3,9 +3,9 @@ import z from 'zod'
 
 import { type GenericIdParams, genericIdParams, genericServerResponse } from '@schemas'
 
-import { songModel } from '../../core/services/Database'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { songModel } from '../../core/Database'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 const getSongDetailsSuccessData = genericServerResponse.extend({ data: z.object({ song: songModel }) })
 

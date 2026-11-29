@@ -3,9 +3,9 @@ import fp from 'fastify-plugin'
 import { type GenericIdParams, type SongDeleteQuerystring, genericIdParams, songDeleteQuerystring } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { userBearerAuth } from '../../core/services/Auth'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const songDelete = fp(async (fastify) => {
 	fastify.delete<{ Params: GenericIdParams; Querystring: SongDeleteQuerystring }>(

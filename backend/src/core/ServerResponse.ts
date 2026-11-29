@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import type { LiteralUnion } from 'type-fest'
 
-import { interpolateStr } from '../../lib/utils/strnum'
+import { interpolateStr } from '../lib/utils/strnum'
 
 // #region HTTP Codes
 

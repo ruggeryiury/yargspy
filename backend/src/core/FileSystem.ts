@@ -29,6 +29,7 @@ export interface FileRegisterTempPathsObject {
 	dtaTemp: FilePath
 	updateTemp: FilePath
 	upgradeTemp: FilePath
+	mergedMidiTemp: FilePath
 	deleteAllTempFiles: () => Promise<void>
 }
 
@@ -94,6 +95,7 @@ export class FileSystem {
 		const dtaTemp = temp.gotoFile(`${uid}.dta`)
 		const updateTemp = temp.gotoFile(`${uid}.update.mid`)
 		const upgradeTemp = temp.gotoFile(`${uid}.upgrade.mid`)
+		const mergedMidiTemp = temp.gotoFile(`${uid}.merged.mid`)
 
 		const deleteAllTempFiles = async (): Promise<void> => {
 			if (replayTemp.exists) await replayTemp.delete()
@@ -104,6 +106,6 @@ export class FileSystem {
 			if (updateTemp.exists) await updateTemp.delete()
 			if (upgradeTemp.exists) await upgradeTemp.delete()
 		}
-		return { replayTemp, midiTemp, chartTemp, iniTemp, dtaTemp, updateTemp, upgradeTemp, deleteAllTempFiles }
+		return { replayTemp, midiTemp, chartTemp, iniTemp, dtaTemp, updateTemp, upgradeTemp, mergedMidiTemp, deleteAllTempFiles }
 	}
 }

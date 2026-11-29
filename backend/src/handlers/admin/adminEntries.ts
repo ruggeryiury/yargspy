@@ -3,10 +3,10 @@ import z from 'zod'
 
 import { genericServerResponse } from '@schemas'
 
-import { userBearerAuth } from '../../core/services/Auth'
-import { userModel } from '../../core/services/Database'
-import { success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import { userModel } from '../../core/Database'
+import { success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 const adminEntriesSuccessData = genericServerResponse.extend({
 	data: z.object({

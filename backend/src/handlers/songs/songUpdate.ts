@@ -3,10 +3,10 @@ import fp from 'fastify-plugin'
 import { type GenericIdParams, type SongUpdateBody, genericIdParams, songUpdateBody } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { userBearerAuth } from '../../core/services/Auth'
-import type { SongModel } from '../../core/services/Database'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import type { SongModel } from '../../core/Database'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const songUpdate = fp(async (app) => {
 	app.patch<{ Body: SongUpdateBody; Params: GenericIdParams }>(

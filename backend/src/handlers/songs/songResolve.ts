@@ -4,9 +4,9 @@ import type z from 'zod'
 import { type SongResolveQuerystring, songResolveQuerystring, songResolveSuccessData } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import type { SongModel } from '../../core/services/Database'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import type { SongModel } from '../../core/Database'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const songResolve = fp(async (app) => {
 	app.get<{ Querystring: SongResolveQuerystring }>(

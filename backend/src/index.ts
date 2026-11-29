@@ -2,9 +2,9 @@ import Fastify, { LogController } from 'fastify'
 
 import type { ZodTypeProvider } from '@fastify/type-provider-zod'
 
-import { ServerInit } from './core/services/ServerInit'
-import { ServerLog } from './core/services/ServerLog'
-import { ServerRoutes } from './core/services/ServerRoutes'
+import { ServerInit } from './core/ServerInit'
+import { ServerLog } from './core/ServerLog'
+import { ServerRoutes } from './core/ServerRoutes'
 
 const app = Fastify({ logController: new LogController({ disableRequestLogging: true }), trustProxy: process.env.PROXY === 'true' }).withTypeProvider<ZodTypeProvider>()
 

@@ -3,8 +3,8 @@ import fp from 'fastify-plugin'
 import { validateHCaptcha } from '@lib/validators/validateHCaptcha'
 import { type RequestPasswordChangeBody, requestPasswordChangeBody } from '@schemas'
 
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const requestPasswordChange = fp(async (fastify) => {
 	fastify.post<{ Body: RequestPasswordChangeBody }>(

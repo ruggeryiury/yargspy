@@ -8,12 +8,12 @@ import { createNewSongEntry } from '@lib/utils/createNewSongEntry'
 import { genericServerResponse } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { userBearerAuth } from '../../core/services/Auth'
-import type { ScoreModel, SongModel } from '../../core/services/Database'
-import { FileIntegrity } from '../../core/services/FileIntegrity'
-import { FileSystem } from '../../core/services/FileSystem'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import type { ScoreModel, SongModel } from '../../core/Database'
+import { FileIntegrity } from '../../core/FileIntegrity'
+import { FileSystem } from '../../core/FileSystem'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 import { YARGReplayValidatorAPI } from '../../core/services/YARGReplayValidatorAPI'
 import { scoreRegisterBody, scoreRegisterBodyNoFile } from '../../schemas/scores/scoreRegister.schemas'
 
@@ -50,7 +50,8 @@ export const scoreRegister = fp(async (fastify) => {
 			preHandler: fastify.auth([userBearerAuth()]),
 		},
 		async (req, reply) => {
-			const { chartTemp, deleteAllTempFiles, dtaTemp, iniTemp, midiTemp, updateTemp, upgradeTemp, replayTemp } = await FileSystem.genFileRegisterTempPaths(req)
+			const { chartTemp, deleteAllTempFiles, dtaTemp, iniTemp, midiTemp, updateTemp, upgradeTemp, replayTemp, mergedMidiTemp } = await FileSystem.genFileRegisterTempPaths(req)
+			let useMerge = false
 			const playerScores: ScoreModel[] = []
 
 			let chart: FilePath | undefined, songData: FilePath | undefined, update: FilePath | undefined, upgrade: FilePath | undefined, replay: FilePath | undefined
@@ -114,7 +115,9 @@ export const scoreRegister = fp(async (fastify) => {
 				const isReplayReqOnly = reqType === YARGSPY.ScoreRegisterReqType.ReplayOnly
 
 				// TODO: Implement SONGS_UPDATES/SONGS_UPGRADES
-				if (update || upgrade) throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'Songs updates/upgrades merging and parsing' } })
+				if ((update || upgrade) && !isReplayReqOnly) {
+					throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'Songs updates/upgrades merging and parsing' } })
+				}
 
 				// These files are required
 				if (!replay) throw new ServerError('err_register_songdata_required')
@@ -137,7 +140,7 @@ export const scoreRegister = fp(async (fastify) => {
 				// and the request will register both song and score,
 				// so we have to do a LOT of checks!
 
-				await FileIntegrity.checkChartFiles(midiTemp, chartTemp)
+				await FileIntegrity.checkChartFiles([midiTemp, updateTemp, upgradeTemp, mergedMidiTemp], chartTemp)
 				// TODO: Since text is very hard to check integrity, maybe trying to parse both INI and DTA and reassure these files even
 				//       exists would be a good idea to avoid any malicious file being injected in the server
 

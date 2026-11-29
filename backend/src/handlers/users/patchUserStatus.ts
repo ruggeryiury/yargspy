@@ -4,9 +4,9 @@ import z from 'zod'
 import { type GenericIdParams, type PatchUserStatusBody, genericIdParams, patchUserStatusBody, patchUserStatusSuccessData } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { userBearerAuth } from '../../core/services/Auth'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { userBearerAuth } from '../../core/Auth'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 
 export const patchUserStatus = fp(async (app) => {
 	app.patch<{ Body: PatchUserStatusBody; Params: GenericIdParams }>(

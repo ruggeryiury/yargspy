@@ -4,9 +4,9 @@ import z from 'zod'
 import { type GenericIdParams, genericIdParams, genericPaginationObject, genericServerResponse } from '@schemas'
 
 import { YARGSPY } from '../../constants'
-import { type ScoreModel, scoreModel } from '../../core/services/Database'
-import { ServerError, success } from '../../core/services/ServerResponse'
-import { Swagger } from '../../core/services/Swagger'
+import { type ScoreModel, scoreModel } from '../../core/Database'
+import { ServerError, success } from '../../core/ServerResponse'
+import { Swagger } from '../../core/Swagger'
 import { type GetSongLeaderboardsQuerystring, getSongLeaderboardsQuerystring } from '../../schemas/songs/getLeaderboards.schemas'
 
 const getSongLeaderboardsSuccessData = genericServerResponse.extend({
