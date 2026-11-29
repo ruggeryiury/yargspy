@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommandLineParser" Version="2.9.1" />
+    <PackageReference Include="Melanchall.DryWetMidi.Nativeless" Version="8.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="YARG.Core.Package">
+      <HintPath>bin\Debug\net8.0\YARG.Core.Package.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>
