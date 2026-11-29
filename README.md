@@ -23,6 +23,6 @@ pnpm run dev
 
 Written in C#, the tool is used by the server and uses the YARG Core itself to validate score files (REPLAY files).
 
-# Documentation
+## MIDIMerger
 
-- [Server API Documentation](docs/serverapi.md)
+Written in C#, the tool is used to merge MIDI files, being used on Rock Band songs with updates or PRO Guitar/Bass upgrades.
