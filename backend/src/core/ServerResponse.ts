@@ -161,7 +161,7 @@ export const serverCodeMap = {
 	err_replay_invalid_midi_file: [422, 'Provided MIDI file is not a valid MIDI file'],
 	err_replay_invalid_replay_file: [422, 'Provided REPLAY file is not a valid YARG REPLAY file'],
 	err_score_not_found: [404, 'No registered score found using the provided credentials'],
-	err_score_register_payload_too_large: [413, 'Provided files for song registered surpasses the 16MB payload limit'],
+	err_score_register_payload_too_large: [413, 'Provided files for song registered surpasses the 8MB payload limit'],
 	err_score_register_songdata_required: [422, 'Song not registered in the server database, the MIDI/CHART file and the song metadata file is required to validate YARG Replay file and register new song'],
 	err_song_not_found: [404, 'No registered song found using the provided credentials'],
 	err_song_register_payload_too_large: [413, 'Provided files for song registered surpasses the 2MB payload limit'],

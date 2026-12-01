@@ -15,7 +15,7 @@ import { ServerError, success } from '../../core/ServerResponse'
 import { Swagger } from '../../core/Swagger'
 import { YARGReplayValidatorAPI } from '../../core/services/YARGReplayValidatorAPI'
 
-const songRegisterSuccessData = genericServerResponse.extend({ data: z.object({ song: z.instanceof(ObjectId) }) })
+const songRegisterSuccessData = genericServerResponse.extend({ data: z.object({ songID: z.instanceof(ObjectId) }) })
 
 export const songRegister = fp(async (fastify) => {
 	fastify.post(
@@ -148,7 +148,7 @@ export const songRegister = fp(async (fastify) => {
 				// Deleting all temp files: this can be async
 				deleteAllTempFiles()
 
-				return success<z.infer<typeof songRegisterSuccessData.shape.data>>(req, reply, { code: 'created', data: { song: entryOpts.song._id } })
+				return success<z.infer<typeof songRegisterSuccessData.shape.data>>(req, reply, { code: 'created', data: { songID: entryOpts.song._id } })
 			} catch (err) {
 				if (err instanceof fastify.multipartErrors.RequestFileTooLargeError) throw new ServerError('err_song_register_payload_too_large')
 				await deleteAllTempFiles()

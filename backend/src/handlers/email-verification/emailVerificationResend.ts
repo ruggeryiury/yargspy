@@ -5,6 +5,7 @@ import { type EmailVerificationResendBody, emailVerificationResendBody } from '@
 
 import { ServerError, success } from '../../core/ServerResponse'
 import { Swagger } from '../../core/Swagger'
+import { YARGSPY } from '../../constants'
 
 export const emailVerificationResend = fp(async (fastify) => {
 	fastify.post<{ Body: EmailVerificationResendBody }>(
@@ -34,7 +35,7 @@ export const emailVerificationResend = fp(async (fastify) => {
 			if (user && !user.emailVerified) {
 				if (fastify.mailer && !fastify.env.DISABLE_MAIL_SERVICE) {
 					// Issue e-mail token
-					const { token } = await fastify.dbFuncs.emailTokens.issue(user._id, 'verify')
+					const { token } = await fastify.dbFuncs.emailTokens.issue(user._id, YARGSPY.EmailTokenPurpose.Verify)
 
 					const url = `${fastify.env.CLIENT_URL}/${fastify.env.CLIENT_VERIFY}`
 					const link = `${url}/${encodeURIComponent(token)}`

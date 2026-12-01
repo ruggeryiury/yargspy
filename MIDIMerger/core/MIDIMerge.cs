@@ -41,6 +41,10 @@ public class MIDIMerge
     if (upgradesMidiPath != null)
     {
       using FileStream? upgMidiStream = new(upgradesMidiPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+      if (upgMidiStream == null)
+      {
+        throw new Exception("An error occurred while trying to open a file stream to the provided main and update MIDI files.");
+      }
       MidiFile upgMidi = MidiFile.Read(upgMidiStream);
 
       mainMidi.Merge(upgMidi);

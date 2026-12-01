@@ -32,7 +32,6 @@ export const formatZodValidationError = (error: ZodError, location: string = 'bo
  */
 export const ErrorHandlers = fp((fastify, _, done) => {
 	fastify.setErrorHandler((error, _, reply) => {
-		console.error(error)
 		if (error instanceof ServerError) {
 			const responseData = {
 				statusCode: error.statusCode,
@@ -45,7 +44,7 @@ export const ErrorHandlers = fp((fastify, _, done) => {
 			const responseData = formatZodValidationError(error)
 			return reply.status(responseData.statusCode).send(responseData)
 		} else if (error instanceof Error && 'code' in error && 'statusCode' in error) {
-			if (fastify.isDev() && JSON.parse(JSON.stringify(error)).cause?.message) console.log(JSON.parse(JSON.stringify(error)).cause?.message)
+			// if (fastify.isDev() && JSON.parse(JSON.stringify(error)).cause?.message) console.log(JSON.parse(JSON.stringify(error)).cause?.message)
 			const responseData = { statusCode: error.statusCode, statusName: httpCodes[error.statusCode as keyof typeof httpCodes], code: (error.code as string).toLowerCase(), message: error.message } as GenericServerResponse
 
 			return reply.status(responseData.statusCode as number).send(responseData)

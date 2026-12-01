@@ -3,6 +3,7 @@ import fp from 'fastify-plugin'
 import { validateHCaptcha } from '@lib/validators/validateHCaptcha'
 import { type RequestPasswordChangeBody, requestPasswordChangeBody } from '@schemas'
 
+import { YARGSPY } from '../../constants'
 import { ServerError, success } from '../../core/ServerResponse'
 import { Swagger } from '../../core/Swagger'
 
@@ -35,7 +36,7 @@ export const requestPasswordChange = fp(async (fastify) => {
 			if (user) {
 				if (fastify.mailer && !fastify.env.DISABLE_MAIL_SERVICE) {
 					// Issue e-mail token
-					const { token } = await fastify.dbFuncs.emailTokens.issue(user._id, 'reset')
+					const { token } = await fastify.dbFuncs.emailTokens.issue(user._id, YARGSPY.EmailTokenPurpose.Reset)
 
 					const url = `${fastify.env.CLIENT_URL}/#/${fastify.env.CLIENT_RESET}`
 					const link = `${url}/${encodeURIComponent(token)}`

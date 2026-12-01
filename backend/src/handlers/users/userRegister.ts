@@ -7,6 +7,7 @@ import { normalizeStr } from '@lib/utils/strnum'
 import { validateHCaptcha } from '@lib/validators/validateHCaptcha'
 import { type UserRegisterBody, userRegisterBody } from '@schemas'
 
+import { YARGSPY } from '../../constants'
 import { userModel } from '../../core/Database'
 import { ServerError, success } from '../../core/ServerResponse'
 import { Swagger } from '../../core/Swagger'
@@ -53,7 +54,7 @@ export const userRegister = fp((fastify, _, done) => {
 
 				if (fastify.mailer && !fastify.env.DISABLE_MAIL_SERVICE) {
 					// Issue e-mail token
-					const { token } = await fastify.dbFuncs.emailTokens.issue(document.insertedId, 'verify')
+					const { token } = await fastify.dbFuncs.emailTokens.issue(document.insertedId, YARGSPY.EmailTokenPurpose.Verify)
 
 					const url = `${fastify.env.CLIENT_URL}/${fastify.env.CLIENT_VERIFY}`
 					const link = `${url}/${encodeURIComponent(token)}`
@@ -75,7 +76,6 @@ export const userRegister = fp((fastify, _, done) => {
 				return success(req, reply, 'created')
 			} catch (err) {
 				if (err instanceof MongoServerError && err.code === 11000) {
-					console.log(err)
 					if (typeof err.keyValue.email === 'string') throw new ServerError({ code: 'err_register_duplicated_email', messageValues: { email: err.keyValue.email as string } })
 					else if (typeof err.keyValue.username === 'string' || typeof err.keyValue.usernameSearch === 'string') throw new ServerError({ code: 'err_register_duplicated_username', messageValues: { username } })
 				}

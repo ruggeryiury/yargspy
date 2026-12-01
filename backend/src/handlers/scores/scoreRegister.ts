@@ -14,12 +14,15 @@ import { FileIntegrity } from '../../core/FileIntegrity'
 import { FileSystem } from '../../core/FileSystem'
 import { ServerError, success } from '../../core/ServerResponse'
 import { Swagger } from '../../core/Swagger'
+import { MIDIMergerAPI } from '../../core/services/MIDIMergerAPI'
 import { YARGReplayValidatorAPI } from '../../core/services/YARGReplayValidatorAPI'
 import { scoreRegisterBody, scoreRegisterBodyNoFile } from '../../schemas/scores/scoreRegister.schemas'
 
 const scoreRegisterSuccessData = genericServerResponse.extend({
 	data: z.object({
-		song: z.instanceof(ObjectId),
+		bandScoreID: z.instanceof(ObjectId),
+		playerScoreIDs: z.array(z.instanceof(ObjectId)),
+		songID: z.instanceof(ObjectId),
 	}),
 })
 
@@ -50,121 +53,146 @@ export const scoreRegister = fp(async (fastify) => {
 			preHandler: fastify.auth([userBearerAuth()]),
 		},
 		async (req, reply) => {
-			const { chartTemp, deleteAllTempFiles, dtaTemp, iniTemp, midiTemp, updateTemp, upgradeTemp, replayTemp, mergedMidiTemp } = await FileSystem.genFileRegisterTempPaths(req)
-			let useMerge = false
 			const playerScores: ScoreModel[] = []
-
-			let chart: FilePath | undefined, songData: FilePath | undefined, update: FilePath | undefined, upgrade: FilePath | undefined, replay: FilePath | undefined
 			const incomingStreams: Promise<void>[] = []
 			const rawFields: Record<string, unknown> = {}
 
+			let replayFilePath: FilePath | undefined, chartPath: FilePath | undefined, songMetadataPath: FilePath | undefined, updateChartPath: FilePath | undefined, upgradeChartPath: FilePath | undefined
+
+			let songEntry: SongModel | null = null,
+				eighthNoteHopo: boolean | undefined,
+				hopoFreq: number | undefined,
+				isMergedChart = false
+
+			const { chartTemp, deleteAllTempFiles, dtaTemp, iniTemp, mergedMidiTemp, midiTemp, replayTemp, updateTemp, upgradeTemp } = await FileSystem.genFileRegisterTempPaths(req)
+
+			// Handle streams for upcoming files.
 			try {
-				const parts = req.parts({ limits: { files: 5, fileSize: parseReadableBytesSize('16MB'), fields: 1, parts: 6 } })
+				const parts = req.parts({ limits: { files: 5, fileSize: parseReadableBytesSize('1.5MB'), fields: 1, parts: 6 } })
 
 				for await (const part of parts) {
-					if (part.type === 'file') {
-						let selectedTempPath: FilePath | undefined
-						const ext = part.filename.toLowerCase().split('.').at(-1)
-
-						if (part.fieldname === 'replayFile') {
-							selectedTempPath = replayTemp
-						}
-						if (part.fieldname === 'chartFile') {
-							if (ext === 'mid' || ext === 'midi') {
-								selectedTempPath = midiTemp
-							} else if (ext === 'chart') {
-								selectedTempPath = chartTemp
-							}
-						} else if (part.fieldname === 'songDataFile') {
-							if (ext === 'ini') {
-								selectedTempPath = iniTemp
-							} else if (ext === 'dta') {
-								selectedTempPath = dtaTemp
-							}
-						} else if (part.fieldname === 'updateFile' && (ext === 'mid' || ext === 'midi')) {
-							selectedTempPath = updateTemp
-						} else if (part.fieldname === 'upgradeFile' && (ext === 'mid' || ext === 'midi')) {
-							selectedTempPath = upgradeTemp
-						}
-
-						if (!selectedTempPath) throw new ServerError('err_file_register_bad_request')
-
-						if (part.fieldname === 'replayFile') replay = selectedTempPath
-						else if (part.fieldname === 'chartFile') chart = selectedTempPath
-						else if (part.fieldname === 'songDataFile') songData = selectedTempPath
-						else if (part.fieldname === 'updateFile') update = selectedTempPath
-						else if (part.fieldname === 'upgradeFile') upgrade = selectedTempPath
-
-						// Pipeline has to be sync to avoid race conditions with the underlying busboy parser
-						incomingStreams.push(pipeline(part.file, selectedTempPath.createWriteStreamSync()))
-
-						if (part.file.truncated) {
-							await deleteAllTempFiles()
-							throw new ServerError('err_song_register_payload_too_large')
-						}
-
+					if (part.type === 'field') {
+						rawFields[part.fieldname] = part.value
 						continue
 					}
 
-					rawFields[part.fieldname] = part.value
+					const ext = part.filename.toLowerCase().split('.').at(-1)
+
+					switch (part.fieldname) {
+						case 'replayFile':
+						default:
+							replayFilePath = replayTemp
+							incomingStreams.push(pipeline(part.file, replayFilePath.createWriteStreamSync()))
+							break
+						case 'chartFile':
+							if (ext === 'mid' || ext === 'midi') chartPath = midiTemp
+							else if (ext === 'chart') chartPath = chartTemp
+							if (chartPath) incomingStreams.push(pipeline(part.file, chartPath.createWriteStreamSync()))
+							break
+						case 'songMetadataFile':
+							if (ext === 'dta') songMetadataPath = dtaTemp
+							else if (ext === 'ini') songMetadataPath = iniTemp
+
+							if (songMetadataPath) incomingStreams.push(pipeline(part.file, songMetadataPath.createWriteStreamSync()))
+							break
+						case 'updateChartFile':
+							if (ext === 'mid' || ext === 'midi') updateChartPath = updateTemp
+							if (updateChartPath) incomingStreams.push(pipeline(part.file, updateChartPath.createWriteStreamSync()))
+							break
+						case 'upgradeChartFile':
+							if (ext === 'mid' || ext === 'midi') upgradeChartPath = upgradeTemp
+							if (upgradeChartPath) incomingStreams.push(pipeline(part.file, upgradeChartPath.createWriteStreamSync()))
+							break
+					}
+					if (part.file.truncated) {
+						await deleteAllTempFiles()
+						throw new ServerError('err_score_register_payload_too_large')
+					}
 				}
 
 				await Promise.all(incomingStreams)
 
+				// Since there's no schema validator for files on a FormData, the replay file
+				// is strictly required in this route, so this is one of the first things to check.
+				if (!replayFilePath) throw new ServerError('err_register_songdata_required')
+
+				// Validate provided fields
 				const { reqType } = scoreRegisterBodyNoFile.parse(rawFields)
-				const isReplayReqOnly = reqType === YARGSPY.ScoreRegisterReqType.ReplayOnly
+				const replayFileHash = await replayFilePath.generateHash('sha256')
 
-				// TODO: Implement SONGS_UPDATES/SONGS_UPGRADES
-				if ((update || upgrade) && !isReplayReqOnly) {
-					throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'Songs updates/upgrades merging and parsing' } })
-				}
-
-				// These files are required
-				if (!replay) throw new ServerError('err_register_songdata_required')
-				const scoreHash = await replay.generateHash()
-				const scoreEntry = await fastify.dbFuncs.scores.findByReplayFileHash(scoreHash)
+				// Check for duplicated score registry request
+				const scoreEntry = await fastify.dbFuncs.scores.findByReplayFileHash(replayFileHash)
 				if (scoreEntry) throw new ServerError('err_register_duplicated_score')
 
-				// Check provided files integrity
-				await FileIntegrity.checkReplayFile(replayTemp)
+				// Checks the integrity of the provided REPLAY file.
+				// This function automatically throws a 422 UNPROCESSABLE ENTITY if failed
+				await FileIntegrity.checkReplayFile(replayFilePath)
 
-				const chartFileHash = await YARGReplayValidatorAPI.getSongHashFromReplayFile(req, replay)
-				let songEntry: SongModel | null = await fastify.dbFuncs.songs.findByChartFileHash(chartFileHash)
+				// This is the actual hash of the chart file.
+				const chartHash = await YARGReplayValidatorAPI.getSongHashFromReplayFile(req, replayFilePath)
+
+				// Time to check and merge MIDI if the provided song has MIDI updates/upgrades
+				if (reqType === 'complete' && chartPath && (updateChartPath || upgradeChartPath)) {
+					const midiFiles: FilePath[] = []
+					if (updateChartPath) midiFiles.push(updateChartPath)
+					if (upgradeChartPath) midiFiles.push(upgradeChartPath)
+
+					const mergedChartHash = await MIDIMergerAPI.calculateMergedChartHash([chartPath, ...midiFiles])
+
+					// The REPLAY hash is validated way before here
+					if (mergedChartHash !== chartHash) throw new ServerError('err_register_unmatched_chart_with_replay')
+
+					const oldChartPath = chartPath
+					chartPath = await MIDIMergerAPI.merge(req, chartPath, midiFiles, mergedMidiTemp)
+
+					if (oldChartPath.exists) oldChartPath.delete()
+
+					for (const oldFile of midiFiles) {
+						if (oldFile.exists) await oldFile.delete()
+					}
+
+					// This flags that the operation has merged MIDIs. This tells
+					// for the operation not compare hashes again (since it'll be wrong).
+					isMergedChart = true
+				}
+
+				// Even though the request body itself dictates the contents of the request by
+				// the "reqType" value, we must not trust completely. The following code detects
+				// if the song from the score is actually registered in the database. If not,
+				// the server requests the files needed to register along with the score itself.
+				songEntry = await fastify.dbFuncs.songs.findByChartFileHash(chartHash)
 				const readMode: 'replayOnly' | 'complete' = songEntry ? 'replayOnly' : 'complete'
-				let eighthNoteHopo: boolean | undefined
-				let hopoFreq: number | undefined
+				if (reqType === 'replayOnly' && readMode === 'complete') throw new ServerError('err_register_songdata_required')
 
-				if (isReplayReqOnly && readMode === 'complete') throw new ServerError('err_register_songdata_required')
-
-				// Here is when we know all needed files are provided
-				// and the request will register both song and score,
-				// so we have to do a LOT of checks!
-
-				await FileIntegrity.checkChartFiles([midiTemp, updateTemp, upgradeTemp, mergedMidiTemp], chartTemp)
-				// TODO: Since text is very hard to check integrity, maybe trying to parse both INI and DTA and reassure these files even
-				//       exists would be a good idea to avoid any malicious file being injected in the server
+				// Checks the integrity of all the provided MIDI/CHART files.
+				// This function automatically throws a 422 UNPROCESSABLE ENTITY if failed
+				await FileIntegrity.checkChartFiles([midiTemp, mergedMidiTemp, updateTemp, upgradeTemp], chartTemp)
 
 				if (readMode === 'replayOnly' && songEntry) {
 					if (fastify.env.DISABLE_AWS) {
-						chart = fastify.fs.getChartFile(songEntry)
+						chartPath = fastify.fs.getChartFile(songEntry)
 					} else {
 						// TO-DO: Implement AWS file hosting logic
 						throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'AWS for file hosting' } })
 					}
 				} else {
 					// If song isn't in database already...
-					// Narrowing down: For this path, chart and song data are required and must return an error if now provided
-					if (!chart || !songData) throw new ServerError('err_register_songdata_required')
+					// Narrowing down: For this path, chart and song data are required and must return an
+					// error if not provided.
+					if (!chartPath || !songMetadataPath) throw new ServerError('err_register_songdata_required')
 
-					if (chartFileHash !== (await chart.generateHash('sha1'))) throw new ServerError('err_register_unmatched_chart_with_replay')
-					const entryOpts = await createNewSongEntry(req, chart, chartFileHash, songData)
+					if (!isMergedChart) {
+						const midiFileHash = await chartPath.generateHash('sha1')
+						if (chartHash !== midiFileHash) throw new ServerError('err_register_unmatched_chart_with_replay')
+					}
 
-					songEntry = entryOpts.song
-					eighthNoteHopo = entryOpts.eighthNoteHopo
-					hopoFreq = entryOpts.hopoFreq
+					const songEntryResults = await createNewSongEntry(req, chartPath, chartHash, songMetadataPath)
+					songEntry = songEntryResults.song
+					eighthNoteHopo = songEntryResults.eighthNoteHopo
+					hopoFreq = songEntryResults.hopoFreq
 				}
 
-				const replayData = await YARGReplayValidatorAPI.getReplayData(req, readMode, replay, chart, songEntry, eighthNoteHopo, hopoFreq)
+				const replayData = await YARGReplayValidatorAPI.getReplayData(req, readMode, replayFilePath, chartPath, songEntry, eighthNoteHopo, hopoFreq)
 				const now = new Date()
 
 				if (!replayData.ReplayInfo.BandScore) throw new ServerError('err_register_band_score_zeroed')
@@ -193,26 +221,29 @@ export const scoreRegister = fp(async (fastify) => {
 					}
 
 					if (fastify.env.DISABLE_AWS) {
-						const newChart = await chart.copy(fastify.fs.getChartFile(songEntry))
-						await chart.delete()
-						chart = newChart
+						const newChart = await chartPath.copy(fastify.fs.getChartFile(songEntry))
+						if (chartPath.exists) await chartPath.delete()
+						chartPath = newChart
 					} else {
 						// TO-DO: Implement AWS file hosting logic
 						throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'AWS for file hosting' } })
 					}
 
-					if (songData?.exists) await songData.delete()
+					if (songMetadataPath?.exists) await songMetadataPath.delete()
 					await fastify.db.songs.insertOne(songEntry)
 				}
 
-				const currentGameVersion = YARGSPY.GameVersion.v0_15 // hardcoded: change on each stable update
+				// Hardcoded: change on each stable update
+				const currentGameVersion = YARGSPY.GameVersion.v0_15
 
+				const bandScoreID: ObjectId = new fastify.mongo.ObjectId()
+				const playerScoreIDs: ObjectId[] = []
 				const bandScore: ScoreModel = {
-					_id: new fastify.mongo.ObjectId(),
+					_id: bandScoreID,
 					song: songEntry._id,
 					uploader: new fastify.mongo.ObjectId(req.user.sub),
-					replayPath: replay.name,
-					replayFileHash: scoreHash,
+					replayPath: replayFilePath.name,
+					replayFileHash,
 					version: currentGameVersion,
 					songSpeed: replayData.ReplayInfo.SongSpeed,
 					instrument: YARGSPY.Instrument.Band,
@@ -233,8 +264,7 @@ export const scoreRegister = fp(async (fastify) => {
 
 				for (const player of replayData.ReplayData) {
 					const playerData = player.Stats
-					const playerStats = replayData.ReplayInfo.Stats[i]
-					i++
+					const playerStats = replayData.ReplayInfo.Stats[i++]
 					if (playerData.TotalScore === 0) continue // Don't save "non-players"
 
 					const engine = player.Engine as (typeof YARGSPY.Engine)[keyof typeof YARGSPY.Engine] | -1
@@ -258,12 +288,15 @@ export const scoreRegister = fp(async (fastify) => {
 						playerModifiers = modifiers
 					}
 
+					const playerScoreID = new fastify.mongo.ObjectId()
+					playerScoreIDs.push(playerScoreID)
+
 					const playerScore: ScoreModel = {
-						_id: new fastify.mongo.ObjectId(),
+						_id: playerScoreID,
 						song: songEntry._id,
 						uploader: new fastify.mongo.ObjectId(req.user.sub),
-						replayPath: replay.name,
-						replayFileHash: scoreHash,
+						replayPath: replayFilePath.name,
+						replayFileHash: replayFileHash,
 						version: currentGameVersion,
 						songSpeed: replayData.ReplayInfo.SongSpeed,
 						instrument: playerInstrument,
@@ -314,32 +347,30 @@ export const scoreRegister = fp(async (fastify) => {
 					}
 
 					validPlayers++
+
+					if (validPlayers === 0) throw new ServerError('err_replay_no_valid_players')
+
+					bandScore.childrenScores = childrenScores
+					bandScore.modifiers = bandModifiers
+
+					// Move replay file
+					if (fastify.env.DISABLE_AWS) {
+						await replayFilePath.copy(fastify.fs.filesDir().gotoFile(`replay/${replayFilePath.fullname}`))
+						await replayFilePath.delete()
+					} else {
+						// TO-DO: Implement AWS file hosting logic
+						throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'AWS for file hosting' } })
+					}
+
+					// Save band score (if valid)
+					if (bandScoreValid) await fastify.db.scores.insertOne(bandScore)
+
+					await deleteAllTempFiles()
+
+					return success<z.infer<typeof scoreRegisterSuccessData.shape.data>>(req, reply, { code: 'created', data: { bandScoreID, playerScoreIDs, songID: songEntry._id } })
 				}
-
-				if (validPlayers === 0) throw new ServerError('err_replay_no_valid_players')
-
-				bandScore.childrenScores = childrenScores
-				bandScore.modifiers = bandModifiers
-
-				// Move replay file
-				if (fastify.env.DISABLE_AWS) {
-					await replay.copy(fastify.fs.filesDir().gotoFile(`replay/${replay.fullname}`))
-					await replay.delete()
-				} else {
-					// TO-DO: Implement AWS file hosting logic
-					throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'AWS for file hosting' } })
-				}
-
-				// Save band score (if valid)
-				if (bandScoreValid) await fastify.db.scores.insertOne(bandScore)
-
-				// Delete temp files if the player needlessly uploaded chart/metadata files despite the song already existing
-				if (readMode === 'replayOnly' && !isReplayReqOnly) await deleteAllTempFiles()
-
-				return success<z.infer<typeof scoreRegisterSuccessData.shape.data>>(req, reply, { code: 'created', data: { song: songEntry._id } })
 			} catch (err) {
-				if (err instanceof fastify.multipartErrors.RequestFileTooLargeError) throw new ServerError('err_score_register_payload_too_large')
-				// await deleteAllTempFiles()
+				await deleteAllTempFiles()
 				throw err
 			}
 		},

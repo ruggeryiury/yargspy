@@ -4,6 +4,7 @@ import { type EmailVerifyBody, emailVerifyBody } from '@schemas'
 
 import { ServerError, success } from '../../core/ServerResponse'
 import { Swagger } from '../../core/Swagger'
+import { YARGSPY } from '../../constants'
 
 export const emailVerify = fp(async (fastify) => {
 	fastify.post<{ Body: EmailVerifyBody }>(
@@ -23,7 +24,7 @@ export const emailVerify = fp(async (fastify) => {
 		async (req, reply) => {
 			const { token } = req.body
 
-			const document = await fastify.dbFuncs.emailTokens.consume(token, 'verify')
+			const document = await fastify.dbFuncs.emailTokens.consume(token, YARGSPY.EmailTokenPurpose.Verify)
 			if (!document) throw new ServerError('err_invalid_auth_token')
 
 			const user = await fastify.dbFuncs.users.findById(document._id)

@@ -4,6 +4,7 @@ import { type Collection, type InsertOneResult, ObjectId } from 'mongodb'
 import { createHashFromBuffer, randomBytesFromRanges } from 'node-lib'
 import z from 'zod'
 
+import { normalizeStr } from '@lib/utils/strnum'
 import { validatePassword } from '@lib/validators/validatePassword'
 import { genericEmail, genericPassword, genericUsername } from '@schemas'
 
@@ -370,7 +371,7 @@ export const songModel = z.object({
 	sustainCutoffThreshold: z.number().optional(),
 	hopoFrequency: z.number().optional(),
 	multiplierNote: z.number().optional(),
-	chartFileHash: z.hash('sha1'),
+	chartFileHash: z.hash('sha1', { enc: 'base64' }),
 	isChart: z.boolean(),
 	isRb3con: z.boolean(),
 	availableInstruments: z.array(
@@ -440,7 +441,7 @@ export const DatabasePlugin = fp(async (fastify) => {
 			},
 			findByEmail: async (email) => await fastify.db.users.findOne({ email }),
 			findById: async (id) => await fastify.db.users.findOne({ _id: new fastify.mongo.ObjectId(id) }),
-			findByUsername: async (username) => await fastify.db.users.findOne({ username }),
+			findByUsername: async (username) => await fastify.db.users.findOne({ usernameSearch: normalizeStr(username) }),
 			comparePasswordForLogin: async (password, passwordHash) => {
 				const isCorrectPassword = await bcrypt.compare(password, passwordHash)
 				if (!isCorrectPassword) throw new ServerError('err_login_wrong_credentials')

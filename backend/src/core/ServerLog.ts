@@ -90,6 +90,9 @@ export class ServerLog {
 	static log(...args: any[]) {
 		console.log(...args)
 	}
+	static logCascade(args: any[]) {
+		for (const arg of args) console.log(arg)
+	}
 	static write(...args: any[]) {
 		process.stdout.write(format(...args))
 	}

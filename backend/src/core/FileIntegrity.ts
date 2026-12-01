@@ -9,12 +9,12 @@ export class FileIntegrity {
 	/**
 	 * Checks the integrity of user-provided chart files (both `.chart` and `.mid`).
 	 * - - - -
-	 * @param {FilePathLikeTypes} midiPaths The path to the MIDI file to be checked.
-	 * @param {FilePathLikeTypes} chartPath The path to the CHART file to be checked.
+	 * @param {(FilePathLikeTypes | undefined)[]} midiPaths The path to the MIDI file to be checked.
+	 * @param {FilePathLikeTypes | undefined} chartPath The path to the CHART file to be checked.
 	 */
-	static async checkChartFiles(midiPaths: FilePathLikeTypes[], chartPath: FilePathLikeTypes): Promise<void> {
-		const midis = midiPaths.map((mid) => pathLikeToFilePath(mid))
-		const chart = pathLikeToFilePath(chartPath)
+	static async checkChartFiles(midiPaths: (FilePathLikeTypes | undefined)[], chartPath: FilePathLikeTypes | undefined): Promise<void> {
+		const midis = midiPaths.map((mid) => (mid ? pathLikeToFilePath(mid) : null)).filter((val) => val !== null)
+		const chart = chartPath ? pathLikeToFilePath(chartPath) : null
 		for (const midi of midis) {
 			if (midi.exists) {
 				const midSignature = (await midi.readOffset(0, 4)).toString()
@@ -22,7 +22,7 @@ export class FileIntegrity {
 			}
 		}
 
-		if (chart.exists) {
+		if (chart && chart.exists) {
 			let chartSignature = (await chart.readOffset(0, 9)).toString('hex')
 
 			// Excluding BOM from UTF-8 files (if any)

@@ -5,7 +5,7 @@
 	"main": "dist/index.js",
 	"scripts": {
 		"build": "tsdown",
-		"dev": "tsx --watch ./src/index.ts",
+		"dev": "tsx --watch src/index.ts",
 		"format": "prettier --write . --config prettier.config.ts",
 		"lint": "eslint .",
 		"db:migrate": "tsx ./src/migrate.ts --"

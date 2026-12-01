@@ -10,7 +10,7 @@ static void InitMIDIMerger(ArgParseOptions options)
 {
   try
   {
-    MIDIMerge.MergeMIDIFiles(options.MainMidiPath, options.OutputPath, options.UpdateMidiPath);
+    MIDIMerge.MergeMIDIFiles(options.MainMidiPath, options.OutputPath, options.UpdateMidiPath, options.UpgradeMidiPath);
   }
   catch (Exception e)
   {
@@ -82,14 +82,13 @@ class ArgParseOptions
 {
   [Value(0, MetaName = "MainMidiPath", Required = true)]
   public required string MainMidiPath { get; set; }
-  // [Value(1, MetaName = "OutputPath", Required = true)]
-  // public required string OutputPath { get; set; }
   [Value(1, MetaName = "UpdateMidiPath", Required = true)]
   public required string UpdateMidiPath { get; set; }
 
+  [Value(2, MetaName = "UpgradeMidiPath", Required = false)]
+  public required string? UpgradeMidiPath { get; set; }
+
   [Option('o', "output", Required = true)]
   public required string OutputPath { get; set; }
-  // [Value(2, MetaName = "UpgradeMidiPath")]
-  // public required string? UpgradeMidiPath { get; set; }
 
 }

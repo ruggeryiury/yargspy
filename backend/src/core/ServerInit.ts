@@ -55,8 +55,10 @@ export class ServerInit {
 			process.exit(1)
 		}
 
+		const env = app.getEnvs<ServerEnvObject>()
+
 		await app.register(mongodbPlugin, { url: 'mongodb://localhost:27017/yargspy', forceClose: true, ignoreUndefined: true })
-		await app.register(jwtPlugin, { secret: app.getEnvs<ServerEnvObject>().JWT_SECRET })
+		await app.register(jwtPlugin, { secret: env.JWT_ENCODING === 'utf8' ? env.JWT_SECRET : Buffer.from(env.JWT_SECRET, env.JWT_ENCODING) })
 		await app.register(authPlugin)
 		await app.register(multipartPlugin)
 		await app.register(staticPlugin, {
@@ -64,7 +66,7 @@ export class ServerInit {
 			prefix: '/file/replay',
 		})
 		await app.register(corsPlugin, {
-			origin: app.getEnvs<ServerEnvObject>().NODE_ENV === 'development' ? true : ['https://beta.yargspy.com'],
+			origin: env.NODE_ENV === 'development' ? true : ['https://beta.yargspy.com'],
 			methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 		})
 		await app.register(rateLimitPlugin, {

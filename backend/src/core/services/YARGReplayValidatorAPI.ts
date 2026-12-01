@@ -206,7 +206,7 @@ export class YARGReplayValidatorAPI {
 		const {
 			SongChecksum: { HashBytes },
 		} = JSON.parse(stdout) as YARGReplayValidatorSongHashObject
-		return Buffer.from(HashBytes, 'base64').toHex()
+		return HashBytes
 	}
 
 	static async getReplayData(req: FastifyRequest, readMode: ReplayDataReadModes, replayFilePath: FilePathLikeTypes, chartFilePath: FilePathLikeTypes, song: SongModel | null, eighthNoteHopo?: boolean, hopoFreq?: number): Promise<GetReplayDataObject> {
@@ -231,8 +231,7 @@ export class YARGReplayValidatorAPI {
 		if (eighthNoteHopo) rawArgs.push('-e')
 		if (song && song.hopoFrequency === undefined && hopoFreq !== undefined) rawArgs.push('-f', hopoFreq.toString())
 
-		const { args, command, options, commandFull } = buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
-		console.log(commandFull)
+		const { args, command, options } = buildDotnetSpawnCommand(req, validator.fullname, rawArgs)
 		const { stderr, stdout } = await spawnAsync(command, args, options)
 		if (stderr) throw new ServerError('unknown_server_error')
 

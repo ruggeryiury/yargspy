@@ -9,14 +9,30 @@ const serverRoot = (overwriteRoot?: string) => (overwriteRoot ? DirPath.of(overw
 declare module 'fastify' {
 	interface FastifyInstance {
 		fs: {
+			/**
+			 * Returns the server root folder.
+			 * - - - -
+			 * @returns {DirPath}
+			 */
 			serverRoot: () => DirPath
+			/**
+			 * Returns the server temp folder.
+			 * - - - -
+			 * @returns {DirPath}
+			 */
 			tempDir: () => DirPath
+			/**
+			 * Returns the server static files directory.
+			 * - - - -
+			 * @returns {DirPath}
+			 */
 			filesDir: () => DirPath
 			replaysDir: () => DirPath
 			chartsDir: () => DirPath
 			getReplayFile: (score: ScoreModel) => FilePath
 			getChartFile: (song: SongModel) => FilePath
 			getYARGReplayValidatorPath: () => FilePath
+			getMIDIMergerPath: () => FilePath
 		}
 	}
 }
@@ -63,6 +79,10 @@ export class FileSystem {
 				const ext = process.platform === 'win32' ? 'exe' : 'dll'
 				return serverRoot(fastify.env.FS_SERVER_ROOT).gotoFile(`${fastify.isDev() ? 'src' : 'dist'}/bin/YARGReplayValidator.${ext}`)
 			},
+			getMIDIMergerPath: () => {
+				const ext = process.platform === 'win32' ? 'exe' : 'dll'
+				return serverRoot(fastify.env.FS_SERVER_ROOT).gotoFile(`${fastify.isDev() ? 'src' : 'dist'}/bin/MIDIMerger.${ext}`)
+			},
 		})
 	})
 
@@ -81,7 +101,7 @@ export class FileSystem {
 	/**
 	 * Returns an object with file path pointers for several temporary files used on song/score registering routes.
 	 * - - - -
-	 * @param {FastifyRequest} req The request instance of a route handler
+	 * @param {FastifyRequest} req The request instance of a route handler.
 	 * @returns {Promise<FileRegisterTempPathsObject>}
 	 */
 	static async genFileRegisterTempPaths(req: FastifyRequest): Promise<FileRegisterTempPathsObject> {
@@ -105,6 +125,7 @@ export class FileSystem {
 			if (dtaTemp.exists) await dtaTemp.delete()
 			if (updateTemp.exists) await updateTemp.delete()
 			if (upgradeTemp.exists) await upgradeTemp.delete()
+			if (mergedMidiTemp.exists) await mergedMidiTemp.delete()
 		}
 		return { replayTemp, midiTemp, chartTemp, iniTemp, dtaTemp, updateTemp, upgradeTemp, mergedMidiTemp, deleteAllTempFiles }
 	}
