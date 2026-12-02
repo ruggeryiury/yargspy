@@ -68,7 +68,7 @@ export const scoreRegister = fp(async (fastify) => {
 
 			// Handle streams for upcoming files.
 			try {
-				const parts = req.parts({ limits: { files: 5, fileSize: parseReadableBytesSize('1.5MB'), fields: 1, parts: 6 } })
+				const parts = req.parts({ limits: { files: 5, fileSize: parseReadableBytesSize('4MB'), fields: 1, parts: 6 } })
 
 				for await (const part of parts) {
 					if (part.type === 'field') {
@@ -104,10 +104,7 @@ export const scoreRegister = fp(async (fastify) => {
 							if (upgradeChartPath) incomingStreams.push(pipeline(part.file, upgradeChartPath.createWriteStreamSync()))
 							break
 					}
-					if (part.file.truncated) {
-						await deleteAllTempFiles()
-						throw new ServerError('err_score_register_payload_too_large')
-					}
+					if (part.file.truncated) throw new ServerError('err_score_register_payload_too_large')
 				}
 
 				await Promise.all(incomingStreams)
@@ -145,10 +142,10 @@ export const scoreRegister = fp(async (fastify) => {
 					const oldChartPath = chartPath
 					chartPath = await MIDIMergerAPI.merge(req, chartPath, midiFiles, mergedMidiTemp)
 
-					if (oldChartPath.exists) oldChartPath.delete()
+					if (oldChartPath.exists) void oldChartPath.delete()
 
 					for (const oldFile of midiFiles) {
-						if (oldFile.exists) await oldFile.delete()
+						if (oldFile.exists) void oldFile.delete()
 					}
 
 					// This flags that the operation has merged MIDIs. This tells
@@ -222,14 +219,14 @@ export const scoreRegister = fp(async (fastify) => {
 
 					if (fastify.env.DISABLE_AWS) {
 						const newChart = await chartPath.copy(fastify.fs.getChartFile(songEntry))
-						if (chartPath.exists) await chartPath.delete()
+						if (chartPath.exists) void chartPath.delete()
 						chartPath = newChart
 					} else {
 						// TO-DO: Implement AWS file hosting logic
 						throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'AWS for file hosting' } })
 					}
 
-					if (songMetadataPath?.exists) await songMetadataPath.delete()
+					if (songMetadataPath?.exists) void songMetadataPath.delete()
 					await fastify.db.songs.insertOne(songEntry)
 				}
 
@@ -356,7 +353,7 @@ export const scoreRegister = fp(async (fastify) => {
 					// Move replay file
 					if (fastify.env.DISABLE_AWS) {
 						await replayFilePath.copy(fastify.fs.filesDir().gotoFile(`replay/${replayFilePath.fullname}`))
-						await replayFilePath.delete()
+						void replayFilePath.delete()
 					} else {
 						// TO-DO: Implement AWS file hosting logic
 						throw new ServerError({ code: 'err_not_implemented', messageValues: { feature: 'AWS for file hosting' } })
@@ -365,12 +362,12 @@ export const scoreRegister = fp(async (fastify) => {
 					// Save band score (if valid)
 					if (bandScoreValid) await fastify.db.scores.insertOne(bandScore)
 
-					await deleteAllTempFiles()
+					void deleteAllTempFiles()
 
 					return success<z.infer<typeof scoreRegisterSuccessData.shape.data>>(req, reply, { code: 'created', data: { bandScoreID, playerScoreIDs, songID: songEntry._id } })
 				}
 			} catch (err) {
-				await deleteAllTempFiles()
+				void deleteAllTempFiles()
 				throw err
 			}
 		},

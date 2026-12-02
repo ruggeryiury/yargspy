@@ -59,7 +59,6 @@ try {
 		}
 		ServerLog.write(`${envKey}${' '.repeat(i - envKey.length)}| `)
 		ServerLog.logPrimitive(value)
-		ServerLog.log()
 	}
 
 	// const [usersCount, songsCount, scoresCount] = await Promise.all([app.db.users.countDocuments(), app.db.songs.countDocuments(), app.db.scores.countDocuments()])
