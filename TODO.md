@@ -23,4 +23,4 @@
 - [x] finish [Server API Documentation](docs/serverapi.md)
   - _The server API documentation is now done directly by Fastify. On dev mode, go to `5000:docs` to access it._
 - [ ] CI/CD
-- [ ] Figure out how `songs_updates` affect replay files and how to handle that
+- [x] Figure out how `songs_updates` affect replay files and how to handle that
